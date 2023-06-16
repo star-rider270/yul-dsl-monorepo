@@ -32,7 +32,6 @@ instance (forall x y. (con x, con y) => Show (k x y)) => Show  (Cat k con a b) w
   show x = showsPrec (-1) x ""
   showsPrec d = \case
     I -> showString "id"
-    E -> showString "ε"
     P1 -> showString "π₁"
     P2 -> showString "π₂"
     Embed s -> showString (show s)
@@ -47,7 +46,6 @@ showDbg d = \case
     f :▵: g -> showParen True (showDbg 2 f . showString " ▵ " . showDbg 2 g)
     P2 -> showString "π₂"
     P1 -> showString "π₁"
-    E -> showString "ε"
 
 
 parens :: [Char] -> [Char]
@@ -58,7 +56,6 @@ mapGenerators f = \case
   I -> I
   Embed g -> Embed (f g)
   a :.: b -> mapGenerators f a :.: mapGenerators f b
-  E -> E
   P1 -> P1
   P2 -> P2
   a :▵: b -> mapGenerators f a :▵: mapGenerators f b
@@ -75,7 +72,6 @@ data FreeCartesian k {-<-} (con :: Type -> Constraint) {->-} a b where
          -> FreeCartesian k {-<-}con{->-} a (b ⊗ c)
   P1     :: {-<-}con b => {->-} FreeCartesian k {-<-}con{->-} (a ⊗ b) a
   P2     :: {-<-}con a => {->-} FreeCartesian k {-<-}con{->-} (a ⊗ b) b {-<-}
-  E      :: FreeCartesian k con a () {->-}
 
 assocRight :: (Cat k obj x y) -> (Cat k obj x y)
 assocRight (a :.: (assocRight -> (b :.: c))) = (a :.: b) :.: c
@@ -112,7 +108,6 @@ evalCartesian embed = \case
   (Embed φ) -> embed φ
   P1 -> exl
   P2 -> exr
-  E -> dis
   f :▵: g -> evalCartesian embed f ▵ evalCartesian embed g
   
 
@@ -136,6 +131,5 @@ instance ({-<-}ProdObj con, con (), forall a b. (con a, con b) => con (a,b), {->
 instance ({-<-}ProdObj con, con (), forall a b. (con a, con b) => con (a,b),{->-} Monoidal k) => Cartesian (FreeCartesian k {-<-}con{->-}) {-<-}where
   exl = P1
   exr = P2
-  dis = E
   dup = id :▵: id
   (▵) = (:▵:){->-}
