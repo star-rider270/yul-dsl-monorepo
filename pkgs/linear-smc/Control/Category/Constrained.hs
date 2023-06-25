@@ -1,3 +1,4 @@
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE QuantifiedConstraints #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE AllowAmbiguousTypes #-}
@@ -21,7 +22,7 @@ import Prelude hiding ((.),id)
 import Data.Kind
 import Data.Constraint
 import Data.Type.Equality
-
+import Data.Array(Ix)
 
 type O2 k a b = (Obj k a, Obj k b)
 type O3 k a b c =
@@ -77,6 +78,8 @@ Dict // k = k
 
 type a ⊗ b = (a,b)
 infixr 7 ⊗
+type TensorClosed (con :: Type -> Constraint) =
+  forall x y. (con x, con y) => con (x ⊗ y) :: Constraint
 
 
 class ({-<-}ProdObj (Obj k),{->-}Category k) => Monoidal k where
@@ -238,3 +241,17 @@ class Category k => HasCompare k where
 data Order a b where
   LT, GT :: Order a b
   EQ :: Order a a
+
+newtype Atom s = Atom s deriving (Bounded, Eq, Ord, Enum,Ix)
+newtype Dual a = Dual a
+
+
+class (ProdObj con) => AutonomousObj con where
+  objDual :: forall a. (con a) => Dict (con (Dual a))
+  dualObj :: forall z a. (z ~ Dual a, con z) => Dict (con a)
+
+type Unit = ()
+
+class ({-<-}AutonomousObj (Obj cat), {->-}Monoidal cat) => Autonomous cat where
+  turn   :: {-<-}Obj cat a => {->-} Unit `cat` (Dual a ⊗ a)
+  turn'  :: {-<-}Obj cat a => {->-} (a ⊗ Dual a) `cat` Unit
